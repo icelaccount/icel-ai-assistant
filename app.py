@@ -14,10 +14,22 @@ st.set_page_config(
     layout="wide",
 )
 
+# 2. 맑은 고딕 글씨체 스타일 적용 (복사 상자 st.code는 정렬/복사 정확도를 위해 고정폭 유지)
+st.markdown(
+    """
+    <style>
+    html, body, [class*="css"], .stApp, .stMarkdown, .stTextInput input, .stTextArea textarea, .stSelectbox div, button {
+        font-family: "Malgun Gothic", "맑은 고딕", "Apple SD Gothic Neo", sans-serif !important;
+    }
+    </style>
+    """,
+    unsafe_allow_html=True,
+)
+
 st.title("🚢 ICEL LOGISTICS AI 업무 도우미 (v1.5)")
 st.caption("일반/스캔 PDF·엑셀·CSV 파일을 지원하는 사내 업무 도우미입니다. (이메일 서명·로고는 발송 메일에서 추가)")
 
-# 2. API 키 안전하게 불러오기 (환경변수/Secrets 우선, 없으면 화면 비밀번호 칸에서 입력)
+# 3. API 키 안전하게 불러오기 (환경변수/Secrets 우선, 없으면 화면 비밀번호 칸에서 입력)
 env_api_key = os.environ.get("GEMINI_API_KEY", "").strip()
 if not env_api_key:
     try:
@@ -146,7 +158,16 @@ def parse_uploaded_file(uploaded_file, max_scan_pages: int = 5) -> tuple[str, li
         return err_msg, [], ""
 
 
-# 3. 3개 핵심 탭 구성
+def render_copyable_result(heading: str, result_text: str) -> None:
+    """오른쪽 위 원클릭 복사 버튼이 있는 st.code 박스와 서식 미리보기 표시"""
+    st.markdown(f"### {heading}")
+    st.caption("상자 오른쪽 위의 복사 아이콘을 누르면 전체 내용이 한 번에 복사됩니다. 표는 미리보기에서 드래그하거나 원문 텍스트로 복사할 수 있습니다.")
+    st.code(result_text, language=None)
+    with st.expander("서식 미리보기 (글자·목록·표 형태 확인)", expanded=False):
+        st.markdown(result_text)
+
+
+# 4. 3개 핵심 탭 구성
 tab1, tab2, tab3 = st.tabs([
     "✉️ 이메일 작성·번역",
     "💰 견적 초안 생성",
@@ -230,8 +251,7 @@ with tab1:
                     )
                 )
                 result = ask_gemini(sys_prompt, user_prompt, image_parts=scan_imgs, temperature=0.3)
-                st.markdown("### 생성 결과")
-                st.write(result)
+                render_copyable_result("생성 결과", result)
 
 # --- 탭 2: 견적 초안 생성 ---
 with tab2:
@@ -298,8 +318,7 @@ with tab2:
                 "최종 단가·세금·할증료·환율 적용은 ICEL 사내 정책과 실제 선사/항공사·세관 확정 요율에 따라 최종 확정해야 함을 분명히 안내하세요."
             )
             result = ask_gemini(sys_prompt, calc_summary, image_parts=quote_scan_imgs, temperature=0.2)
-            st.markdown("### 견적 초안 결과 (ICEL 양식)")
-            st.write(result)
+            render_copyable_result("견적 초안 결과 (ICEL 양식)", result)
 
 # --- 탭 3: 서류 요약·대조 ---
 with tab3:
@@ -371,5 +390,4 @@ with tab3:
                     f"[서류 2]\n{combined_b if (combined_b or imgs_b) else '(입력 없음)'}"
                 )
                 result = ask_gemini(sys_prompt, combined_prompt, image_parts=all_scan_imgs, temperature=0.2)
-                st.markdown("### 분석 결과")
-                st.write(result)
+                render_copyable_result("분석 결과", result)
