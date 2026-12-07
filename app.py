@@ -14,16 +14,21 @@ st.set_page_config(
     layout="wide",
 )
 
-st.title("🚢 ICEL LOGISTICS AI 업무 도우미 (v1.5 · ICEL 양식·서명 반영)")
-st.caption("ICEL LOGISTICS 실무 양식(이메일 서명·견적 항목)과 일반/스캔 PDF·엑셀·CSV 파일을 지원하는 사내 업무 도우미입니다.")
+st.title("🚢 ICEL LOGISTICS AI 업무 도우미 (v1.5)")
+st.caption("일반/스캔 PDF·엑셀·CSV 파일을 지원하는 사내 업무 도우미입니다. (이메일 서명·로고는 발송 메일에서 추가)")
 
-# 2. API 키 안전하게 불러오기 (환경변수 우선, 없으면 화면 비밀번호 칸에서 입력)
+# 2. API 키 안전하게 불러오기 (환경변수/Secrets 우선, 없으면 화면 비밀번호 칸에서 입력)
 env_api_key = os.environ.get("GEMINI_API_KEY", "").strip()
+if not env_api_key:
+    try:
+        env_api_key = str(st.secrets.get("GEMINI_API_KEY", "")).strip()
+    except Exception:
+        env_api_key = ""
 
 with st.sidebar:
     st.header("🔑 AI 연결 설정")
     if env_api_key:
-        st.success("PC 환경변수에서 API 키를 불러왔습니다.")
+        st.success("서버 설정에서 API 키를 불러왔습니다.")
         api_key = env_api_key
     else:
         api_key = st.text_input(
@@ -41,7 +46,7 @@ with st.sidebar:
     )
 
 if not api_key:
-    st.warning("왼쪽 사이드바에 Gemini API 키를 입력하거나, PC 환경변수(GEMINI_API_KEY)를 설정해 주세요.")
+    st.warning("왼쪽 사이드바에 Gemini API 키를 입력하거나, 서버 환경변수/Secrets(GEMINI_API_KEY)를 설정해 주세요.")
     st.stop()
 
 client = genai.Client(api_key=api_key)
@@ -141,28 +146,6 @@ def parse_uploaded_file(uploaded_file, max_scan_pages: int = 5) -> tuple[str, li
         return err_msg, [], ""
 
 
-def build_email_signature(
-    company_name: str,
-    sender_name: str,
-    sender_title: str,
-    sender_dept: str,
-    sender_phone: str,
-    sender_email: str,
-) -> str:
-    lines = ["---"]
-    name_role = " ".join([x.strip() for x in [sender_name, sender_title] if x.strip()])
-    if name_role:
-        lines.append(f"**{name_role}**")
-    dept_company = " | ".join([x.strip() for x in [sender_dept, company_name] if x.strip()])
-    if dept_company:
-        lines.append(dept_company)
-    if sender_phone.strip():
-        lines.append(f"Tel: {sender_phone.strip()}")
-    if sender_email.strip():
-        lines.append(f"E-mail: {sender_email.strip()}")
-    return "\n".join(lines)
-
-
 # 3. 3개 핵심 탭 구성
 tab1, tab2, tab3 = st.tabs([
     "✉️ 이메일 작성·번역",
@@ -173,7 +156,7 @@ tab1, tab2, tab3 = st.tabs([
 # --- 탭 1: 이메일 작성·번역 ---
 with tab1:
     st.subheader("ICEL LOGISTICS 무역·포워딩 이메일 작성 및 번역")
-    st.caption("일반 PDF·스캔 PDF(최대 5페이지)·엑셀·CSV 파일을 올리거나 내용을 입력해 ICEL 서명 양식이 포함된 메일 초안을 만듭니다.")
+    st.caption("일반 PDF·스캔 PDF(최대 5페이지)·엑셀·CSV 파일을 올리거나 내용을 입력해 이메일 초안을 만듭니다.")
 
     col1, col2 = st.columns(2)
     with col1:
@@ -192,18 +175,6 @@ with tab1:
             "작성/번역 언어",
             ["영어 (English)", "베트남어 (Tiếng Việt)", "중국어 (中文)", "한국어"],
         )
-
-    with st.expander("✍️ ICEL 이메일 서명 설정 (실제 담당자 정보 입력)", expanded=True):
-        s1, s2, s3 = st.columns(3)
-        with s1:
-            company_name = st.text_input("회사명", value="ICEL LOGISTICS", key="sig_company")
-            sender_name = st.text_input("작성자 이름", placeholder="예: 홍길동", key="sig_name")
-        with s2:
-            sender_title = st.text_input("직함", placeholder="예: 대리 / Manager", key="sig_title")
-            sender_dept = st.text_input("부서", value="International Logistics / Forwarding", key="sig_dept")
-        with s3:
-            sender_phone = st.text_input("연락처 (Tel)", placeholder="예: +82-2-0000-0000", key="sig_phone")
-            sender_email = st.text_input("이메일", placeholder="예: name@icellogistics.com", key="sig_email")
 
     email_file = st.file_uploader(
         "참고 파일 업로드 (PDF, XLSX, XLS, CSV - 선택)",
@@ -240,25 +211,22 @@ with tab1:
                 with st.expander("첨부 파일 텍스트/상태 미리보기 (검수용)", expanded=False):
                     st.text(extracted_text[:3000] + ("..." if len(extracted_text) > 3000 else ""))
 
-            with st.spinner("ICEL 양식에 맞춰 초안을 작성하는 중입니다..."):
+            with st.spinner("초안을 작성하는 중입니다..."):
                 is_translation_only = purpose.startswith("단순 번역")
                 sys_prompt = (
-                    f"당신은 '{company_name or 'ICEL LOGISTICS'}' 국제물류 포워딩 회사의 숙련된 실무자입니다. "
+                    "당신은 'ICEL LOGISTICS' 국제물류 포워딩 회사의 숙련된 실무자입니다. "
                     "정중하고 명확한 비즈니스 문체로 작성하세요. "
                     "스캔 이미지나 원문에서 흐릿하거나 불확실한 날짜·금액·규정은 [확인 필요]로 표시하고 임의로 지어내지 마세요."
                 )
                 user_prompt = (
-                    f"회사명: {company_name or 'ICEL LOGISTICS'}\n"
+                    "회사명: ICEL LOGISTICS\n"
                     f"상황: {purpose}\n"
                     f"목표 언어: {target_lang}\n"
                     f"입력 및 참고 자료:\n{combined_input or '(첨부 스캔 이미지만 제공됨)'}\n\n"
                     + (
                         "원문의 뜻이 왜곡되지 않게 자연스럽게 번역만 작성해 주세요."
                         if is_translation_only
-                        else "이메일의 '제목(Subject)'과 '본문(Body)'을 나누어 작성하고, 본문 끝에는 아래 서명 양식을 자연스럽게 배치해 주세요.\n"
-                        + build_email_signature(
-                            company_name, sender_name, sender_title, sender_dept, sender_phone, sender_email
-                        )
+                        else "이메일의 '제목(Subject)'과 '본문(Body)'을 나누어 작성해 주세요. 서명은 발송 메일에서 추가할 예정이므로 본문 끝에 서명 블록은 넣지 마세요."
                     )
                 )
                 result = ask_gemini(sys_prompt, user_prompt, image_parts=scan_imgs, temperature=0.3)
@@ -314,7 +282,7 @@ with tab2:
                 est_profit = 0.0
 
             calc_summary = (
-                f"작성 주체: ICEL LOGISTICS\n"
+                "작성 주체: ICEL LOGISTICS\n"
                 f"출발지(POL): {pol or '미기재'}, 도착지(POD): {pod or '미기재'}, 운송형태: {mode}\n"
                 f"기준 매입원가 합계: USD {cost_usd:,.2f}, 목표 마진율: {margin_pct:.1f}%\n"
                 f"산출 참고가(마진율 역산): USD {suggested_price:,.2f} (예상 차액 약 USD {est_profit:,.2f})\n"
