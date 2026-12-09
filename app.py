@@ -1,11 +1,13 @@
+import base64
+import html
 import io
 import os
+import anthropic
 import fitz  # pymupdf
 import pandas as pd
 from pypdf import PdfReader
 import streamlit as st
-from google import genai
-from google.genai import types
+import streamlit.components.v1 as components
 
 # 1. 웹페이지 기본 설정
 st.set_page_config(
@@ -26,28 +28,39 @@ st.markdown(
     unsafe_allow_html=True,
 )
 
-st.title("🚢 ICEL LOGISTICS AI 업무 도우미 (v1.5)")
+st.title("🚢 ICEL LOGISTICS AI 업무 도우미 (Claude Edition)")
 st.caption("일반/스캔 PDF·엑셀·CSV 파일을 지원하는 사내 업무 도우미입니다. (이메일 서명·로고는 발송 메일에서 추가)")
 
 # 3. API 키 안전하게 불러오기 (환경변수/Secrets 우선, 없으면 화면 비밀번호 칸에서 입력)
-env_api_key = os.environ.get("GEMINI_API_KEY", "").strip()
+env_api_key = os.environ.get("ANTHROPIC_API_KEY", "").strip()
 if not env_api_key:
     try:
-        env_api_key = str(st.secrets.get("GEMINI_API_KEY", "")).strip()
+        env_api_key = str(st.secrets.get("ANTHROPIC_API_KEY", "")).strip()
     except Exception:
         env_api_key = ""
 
 with st.sidebar:
     st.header("🔑 AI 연결 설정")
     if env_api_key:
-        st.success("서버 설정에서 API 키를 불러왔습니다.")
+        st.success("서버 설정에서 Claude API 키를 불러왔습니다.")
         api_key = env_api_key
     else:
         api_key = st.text_input(
-            "Gemini API 키 입력",
+            "Claude API 키 입력 (sk-ant-...)",
             type="password",
-            help="코드에 키를 적지 않고 화면에서 안전하게 입력합니다. (화면에 점으로 숨김 처리됨)",
+            help="코드에 키를 적지 않고 화면에서 안전하게 입력합니다.",
         ).strip()
+
+    model_name = st.selectbox(
+        "Claude 모델 선택",
+        [
+            "claude-sonnet-5",
+            "claude-haiku-4.5",
+            "claude-opus-5",
+        ],
+        index=0,
+        help="기본값(claude-sonnet-5)은 실무 균형이 좋고, haiku는 빠른/저비용 처리, opus는 고난도 분석에 적합합니다.",
+    )
 
     st.divider()
     st.info(
@@ -58,42 +71,69 @@ with st.sidebar:
     )
 
 if not api_key:
-    st.warning("왼쪽 사이드바에 Gemini API 키를 입력하거나, 서버 환경변수/Secrets(GEMINI_API_KEY)를 설정해 주세요.")
+    st.warning("왼쪽 사이드바에 Claude API 키(`sk-ant-...`)를 입력하거나, Streamlit Secrets / 환경변수(`ANTHROPIC_API_KEY`)를 설정해 주세요.")
     st.stop()
 
-client = genai.Client(api_key=api_key)
+client = anthropic.Anthropic(api_key=api_key)
 
 
-def ask_gemini(
+def ask_claude(
     system_instruction: str,
     prompt: str,
-    image_parts: list | None = None,
+    image_b64_list: list[str] | None = None,
     temperature: float = 0.2,
+    max_tokens: int = 4096,
+    model: str = "claude-sonnet-5",
 ) -> str:
-    config = types.GenerateContentConfig(
-        system_instruction=system_instruction,
+    content_blocks: list[dict] = []
+
+    if image_b64_list:
+        for b64_img in image_b64_list:
+            content_blocks.append(
+                {
+                    "type": "image",
+                    "source": {
+                        "type": "base64",
+                        "media_type": "image/png",
+                        "data": b64_img,
+                    },
+                }
+            )
+
+    content_blocks.append(
+        {
+            "type": "text",
+            "text": prompt,
+        }
+    )
+
+    response = client.messages.create(
+        model=model,
+        max_tokens=max_tokens,
         temperature=temperature,
+        system=system_instruction,
+        messages=[
+            {
+                "role": "user",
+                "content": content_blocks,
+            }
+        ],
     )
-    contents = [prompt]
-    if image_parts:
-        contents.extend(image_parts)
 
-    response = client.models.generate_content(
-        model="gemini-3.5-flash-lite",
-        contents=contents,
-        config=config,
-    )
-    return response.text or "응답이 비어 있습니다."
+    text_chunks = [
+        block.text for block in response.content if getattr(block, "type", None) == "text"
+    ]
+    return "\n".join(text_chunks).strip() or "응답이 비어 있습니다."
 
 
-def parse_uploaded_file(uploaded_file, max_scan_pages: int = 5) -> tuple[str, list, str]:
-    """반환값: (추출된_텍스트, 스캔_이미지_Part_리스트, 스캔_안내_메시지)"""
+def parse_uploaded_file(uploaded_file, max_scan_pages: int = 5) -> tuple[str, list[str], str]:
+    """반환값: (추출된_텍스트, 스캔_이미지_base64_리스트, 스캔_안내_메시지)"""
     if uploaded_file is None:
         return "", [], ""
 
     file_name = uploaded_file.name.lower()
     raw_bytes = uploaded_file.getvalue()
-    scan_parts = []
+    scan_b64_list: list[str] = []
     scan_notice = ""
 
     try:
@@ -117,9 +157,7 @@ def parse_uploaded_file(uploaded_file, max_scan_pages: int = 5) -> tuple[str, li
                 for p_idx in target_indices:
                     pix = doc[p_idx].get_pixmap(dpi=150)
                     img_bytes = pix.tobytes("png")
-                    scan_parts.append(
-                        types.Part.from_bytes(data=img_bytes, mime_type="image/png")
-                    )
+                    scan_b64_list.append(base64.standard_b64encode(img_bytes).decode("utf-8"))
                 doc.close()
 
                 if skipped_count > 0:
@@ -135,7 +173,7 @@ def parse_uploaded_file(uploaded_file, max_scan_pages: int = 5) -> tuple[str, li
 
                 pages_text.append(f"({scan_notice})")
 
-            return "\n\n".join(pages_text), scan_parts, scan_notice
+            return "\n\n".join(pages_text), scan_b64_list, scan_notice
 
         elif file_name.endswith(".csv"):
             df = pd.read_csv(io.BytesIO(raw_bytes))
@@ -159,11 +197,45 @@ def parse_uploaded_file(uploaded_file, max_scan_pages: int = 5) -> tuple[str, li
 
 
 def render_copyable_result(heading: str, result_text: str) -> None:
-    """오른쪽 위 원클릭 복사 버튼이 있는 st.code 박스와 서식 미리보기 표시"""
+    """원클릭 복사 상자(st.code)와 서식 미리보기(복사 버튼 포함) 표시"""
     st.markdown(f"### {heading}")
-    st.caption("상자 오른쪽 위의 복사 아이콘을 누르면 전체 내용이 한 번에 복사됩니다. 표는 미리보기에서 드래그하거나 원문 텍스트로 복사할 수 있습니다.")
+    st.caption("상자 오른쪽 위 복사 아이콘을 누르면 전체 내용이 한 번에 복사됩니다.")
     st.code(result_text, language=None)
+
     with st.expander("서식 미리보기 (글자·목록·표 형태 확인)", expanded=False):
+        escaped_text = html.escape(result_text)
+        components.html(
+            f"""
+            <div style="display:flex; justify-content:flex-end; margin-bottom:8px;">
+                <button id="copy-preview-btn" style="
+                    padding:6px 12px;
+                    font-size:13px;
+                    font-family:'Malgun Gothic','맑은 고딕',sans-serif;
+                    border:1px solid #d0d7de;
+                    border-radius:6px;
+                    background:#f6f8fa;
+                    cursor:pointer;
+                ">📋 미리보기 텍스트 복사</button>
+            </div>
+            <textarea id="preview-raw-text" style="position:fixed; left:-9999px;">{escaped_text}</textarea>
+            <script>
+                const btn = document.getElementById("copy-preview-btn");
+                const ta = document.getElementById("preview-raw-text");
+                btn.addEventListener("click", async () => {{
+                    try {{
+                        await navigator.clipboard.writeText(ta.value);
+                    }} catch (e) {{
+                        ta.select();
+                        document.execCommand("copy");
+                    }}
+                    const orig = btn.innerText;
+                    btn.innerText = "✅ 복사됨";
+                    setTimeout(() => {{ btn.innerText = orig; }}, 1500);
+                }});
+            </script>
+            """,
+            height=45,
+        )
         st.markdown(result_text)
 
 
@@ -250,7 +322,13 @@ with tab1:
                         else "이메일의 '제목(Subject)'과 '본문(Body)'을 나누어 작성해 주세요. 서명은 발송 메일에서 추가할 예정이므로 본문 끝에 서명 블록은 넣지 마세요."
                     )
                 )
-                result = ask_gemini(sys_prompt, user_prompt, image_parts=scan_imgs, temperature=0.3)
+                result = ask_claude(
+                    sys_prompt,
+                    user_prompt,
+                    image_b64_list=scan_imgs,
+                    temperature=0.3,
+                    model=model_name,
+                )
                 render_copyable_result("생성 결과", result)
 
 # --- 탭 2: 견적 초안 생성 ---
@@ -317,7 +395,13 @@ with tab2:
                 "표에는 ICEL 기본 견적 항목과 조건·비고란을 깔끔하게 정리하되, 세부 항목별 금액이 입력되지 않은 항목은 '별도 협의 / [확인 필요]'로 표기하세요. "
                 "최종 단가·세금·할증료·환율 적용은 ICEL 사내 정책과 실제 선사/항공사·세관 확정 요율에 따라 최종 확정해야 함을 분명히 안내하세요."
             )
-            result = ask_gemini(sys_prompt, calc_summary, image_parts=quote_scan_imgs, temperature=0.2)
+            result = ask_claude(
+                sys_prompt,
+                calc_summary,
+                image_b64_list=quote_scan_imgs,
+                temperature=0.2,
+                model=model_name,
+            )
             render_copyable_result("견적 초안 결과 (ICEL 양식)", result)
 
 # --- 탭 3: 서류 요약·대조 ---
@@ -389,5 +473,11 @@ with tab3:
                     f"[서류 1]\n{combined_a or '(스캔 이미지 참조)'}\n\n"
                     f"[서류 2]\n{combined_b if (combined_b or imgs_b) else '(입력 없음)'}"
                 )
-                result = ask_gemini(sys_prompt, combined_prompt, image_parts=all_scan_imgs, temperature=0.2)
+                result = ask_claude(
+                    sys_prompt,
+                    combined_prompt,
+                    image_b64_list=all_scan_imgs,
+                    temperature=0.2,
+                    model=model_name,
+                )
                 render_copyable_result("분석 결과", result)
