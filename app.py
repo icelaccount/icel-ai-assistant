@@ -9,6 +9,8 @@ from pypdf import PdfReader
 import streamlit as st
 import streamlit.components.v1 as components
 
+CLIP_URL = "https://unipass.customs.go.kr/clip/index.do"
+
 # 1. 웹페이지 기본 설정
 st.set_page_config(
     page_title="ICEL LOGISTICS AI 업무 도우미",
@@ -68,6 +70,10 @@ with st.sidebar:
         "- 관세율, HS CODE, 법령, 세금, 운임·마진 최종 확정은 반드시 담당자가 검토하세요.\n"
         "- 스캔 PDF는 최대 5페이지까지 시각 판독하며, 그 이상은 쪼개 첨부하여 주세요.\n"
         "- 스캔 PDF의 흐릿한 글씨·도장·숫자는 원문과 꼭 대조하세요."
+    )
+    st.link_button(
+        "🔎 관세법령정보포털(CLIP) HS CODE 조회",
+        CLIP_URL,
     )
 
 if not api_key:
@@ -307,7 +313,8 @@ with tab1:
                 sys_prompt = (
                     "당신은 'ICEL LOGISTICS' 국제물류 포워딩 회사의 숙련된 실무자입니다. "
                     "정중하고 명확한 비즈니스 문체로 작성하세요. "
-                    "스캔 이미지나 원문에서 흐릿하거나 불확실한 날짜·금액·규정은 [확인 필요]로 표시하고 임의로 지어내지 마세요."
+                    "스캔 이미지나 원문에서 흐릿하거나 불확실한 날짜·금액·규정은 [확인 필요]로 표시하고 임의로 지어내지 마세요. "
+                    f"HS CODE나 관세율 관련 확인이 필요한 내용은 임의로 단정하지 말고 관세법령정보포털(CLIP, {CLIP_URL})에서 확인하도록 안내하세요."
                 )
                 user_prompt = (
                     "회사명: ICEL LOGISTICS\n"
@@ -331,7 +338,10 @@ with tab1:
 # --- 탭 2: 견적 초안 생성 ---
 with tab2:
     st.subheader("ICEL LOGISTICS 빠른 운임 견적 초안 (초안 검토용)")
-    st.caption("선사·협력사 견적서(일반 PDF·스캔 PDF 최대 5페이지·엑셀·CSV)를 올릴 수 있으며, ICEL 실무 항목 기준으로 초안 표를 구성합니다.")
+    st.caption(
+        f"선사·협력사 견적서(일반 PDF·스캔 PDF 최대 5페이지·엑셀·CSV)를 올릴 수 있으며, ICEL 실무 항목 기준으로 초안 표를 구성합니다. "
+        f"(HS CODE·관세율 참고: [관세법령정보포털 CLIP]({CLIP_URL}))"
+    )
 
     quote_file = st.file_uploader(
         "참고 운임표·견적서 업로드 (PDF, XLSX, XLS, CSV - 선택)",
@@ -363,7 +373,7 @@ with tab2:
         extracted_quote_text, quote_scan_imgs, quote_scan_notice = parse_uploaded_file(quote_file)
 
         if quote_scan_notice:
-            st.warning(quote_scan_notice)
+            st.warning(scan_notice)
         if extracted_quote_text:
             with st.expander("첨부 견적 파일 텍스트/상태 미리보기 (검수용)", expanded=False):
                 st.text(extracted_quote_text[:3000] + ("..." if len(extracted_quote_text) > 3000 else ""))
@@ -390,7 +400,8 @@ with tab2:
                 "당신은 'ICEL LOGISTICS' 포워딩 견적 실무 보조 AI입니다. "
                 "제시된 숫자와 참고 파일(텍스트 및 스캔 이미지)을 바탕으로 고객 발송 전 담당자가 검토할 견적 초안 표와 안내 문구를 작성하세요. "
                 "표에는 ICEL 기본 견적 항목과 조건·비고란을 깔끔하게 정리하되, 세부 항목별 금액이 입력되지 않은 항목은 '별도 협의 / [확인 필요]'로 표기하세요. "
-                "최종 단가·세금·할증료·환율 적용은 ICEL 사내 정책과 실제 선사/항공사·세관 확정 요율에 따라 최종 확정해야 함을 분명히 안내하세요."
+                "최종 단가·세금·할증료·환율 적용은 ICEL 사내 정책과 실제 선사/항공사·세관 확정 요율에 따라 최종 확정해야 함을 분명히 안내하세요. "
+                f"HS CODE 및 관세율 확인이 필요한 경우 추측하지 말고 관세법령정보포털(CLIP, {CLIP_URL})에서 직접 대조하도록 안내하세요."
             )
             result = ask_claude(
                 sys_prompt,
@@ -403,7 +414,10 @@ with tab2:
 # --- 탭 3: 서류 요약·대조 ---
 with tab3:
     st.subheader("선적·무역 서류 요약 및 항목 대조")
-    st.caption("일반 PDF·스캔 PDF(최대 5페이지)·엑셀·CSV 파일을 올리거나 텍스트를 직접 붙여넣어 비교할 수 있습니다.")
+    st.caption(
+        f"일반 PDF·스캔 PDF(최대 5페이지)·엑셀·CSV 파일을 올리거나 텍스트를 직접 붙여넣어 비교할 수 있습니다. "
+        f"(HS CODE·품목분류 확인: [관세법령정보포털 CLIP]({CLIP_URL}))"
+    )
 
     col_left, col_right = st.columns(2)
 
@@ -463,7 +477,8 @@ with tab3:
                     "당신은 'ICEL LOGISTICS' 무역 서류 검토 보조 AI입니다. "
                     "입력된 서류(텍스트 및 스캔 이미지)에서 핵심 정보(화주/수하인, 출발·도착지, 품명, 수량, 중량, 금액/조건 등)를 요약하세요. "
                     "서류 2가 있으면 서류 1과 서류 2의 차이점이나 불일치 가능성이 있는 항목을 표나 목록으로 명확히 짚어주세요. "
-                    "원문이나 이미지에서 판독이 어렵거나 없는 내용은 추측하지 말고 [확인 필요] 또는 '원문 미기재'로 표시하세요."
+                    "원문이나 이미지에서 판독이 어렵거나 없는 내용은 추측하지 말고 [확인 필요] 또는 '원문 미기재'로 표시하세요. "
+                    f"HS CODE 및 품목분류·관세율 확인이 필요한 경우 임의로 확정하지 말고 관세법령정보포털(CLIP, {CLIP_URL})에서 대조하도록 안내하세요."
                 )
                 combined_prompt = (
                     f"[서류 1]\n{combined_a or '(스캔 이미지 참조)'}\n\n"
