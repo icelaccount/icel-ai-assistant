@@ -81,7 +81,6 @@ def ask_claude(
     system_instruction: str,
     prompt: str,
     image_b64_list: list[str] | None = None,
-    temperature: float = 0.2,
     max_tokens: int = 4096,
     model: str = "claude-sonnet-5",
 ) -> str:
@@ -110,7 +109,6 @@ def ask_claude(
     response = client.messages.create(
         model=model,
         max_tokens=max_tokens,
-        temperature=temperature,
         system=system_instruction,
         messages=[
             {
@@ -326,7 +324,6 @@ with tab1:
                     sys_prompt,
                     user_prompt,
                     image_b64_list=scan_imgs,
-                    temperature=0.3,
                     model=model_name,
                 )
                 render_copyable_result("생성 결과", result)
@@ -399,7 +396,6 @@ with tab2:
                 sys_prompt,
                 calc_summary,
                 image_b64_list=quote_scan_imgs,
-                temperature=0.2,
                 model=model_name,
             )
             render_copyable_result("견적 초안 결과 (ICEL 양식)", result)
@@ -477,7 +473,6 @@ with tab3:
                     sys_prompt,
                     combined_prompt,
                     image_b64_list=all_scan_imgs,
-                    temperature=0.2,
                     model=model_name,
                 )
                 render_copyable_result("분석 결과", result)
