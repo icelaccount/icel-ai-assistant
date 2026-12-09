@@ -76,6 +76,12 @@ with st.sidebar:
         help="기본값(claude-sonnet-5)은 실무 균형이 좋고, haiku는 빠른/저비용 처리, opus는 고난도 분석에 적합합니다.",
     )
 
+    auto_mask_enabled = st.checkbox(
+        "AI 전송 전 민감 패턴 자동 가리기",
+        value=True,
+        help="이메일, 전화번호, 사업자등록번호, 주민등록번호 형식을 AI로 보내기 전에 자동으로 치환합니다.",
+    )
+
     st.divider()
     st.info(
         "**주의사항**\n\n"
@@ -95,13 +101,53 @@ if not api_key:
 client = anthropic.Anthropic(api_key=api_key)
 
 
+def sanitize_sensitive_text(text: str) -> tuple[str, dict[str, int]]:
+    """AI 전송 전 이메일, 주민등록번호, 사업자등록번호, 전화번호 패턴을 마스킹합니다."""
+    counts = {"email": 0, "rrn": 0, "biz_no": 0, "phone": 0}
+    if not text:
+        return text, counts
+
+    masked = text
+
+    # 1) 이메일 주소
+    email_pattern = re.compile(r"\b[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}\b")
+    masked, counts["email"] = email_pattern.subn("[EMAIL]", masked)
+
+    # 2) 주민등록번호 (6자리-7자리)
+    rrn_pattern = re.compile(r"\b\d{6}[-\s]?[1-4]\d{6}\b")
+    masked, counts["rrn"] = rrn_pattern.subn("[RRN]", masked)
+
+    # 3) 사업자등록번호 (3자리-2자리-5자리)
+    biz_pattern = re.compile(r"\b\d{3}[-\s]?\d{2}[-\s]?\d{5}\b")
+    masked, counts["biz_no"] = biz_pattern.subn("[BIZ_NO]", masked)
+
+    # 4) 전화번호 (휴대폰, 지역번호/대표번호, 국제전화 +82 등)
+    phone_pattern = re.compile(
+        r"(?<!\d)(?:\+?\d{1,3}[-\s.]?)?(?:01[016789]|02|0[3-6][0-9]|070|080|050\d)[-\s.]?\d{3,4}[-\s.]?\d{4}(?!\d)"
+    )
+    masked, counts["phone"] = phone_pattern.subn("[PHONE]", masked)
+
+    return masked, counts
+
+
 def ask_claude(
     system_instruction: str,
     prompt: str,
     image_b64_list: list[str] | None = None,
     max_tokens: int = 4096,
     model: str = "claude-sonnet-5",
-) -> str:
+    mask_sensitive: bool = True,
+) -> tuple[str, dict[str, int]]:
+    total_counts = {"email": 0, "rrn": 0, "biz_no": 0, "phone": 0}
+    final_system = system_instruction
+    final_prompt = prompt
+
+    if mask_sensitive:
+        final_system, sys_c = sanitize_sensitive_text(final_system)
+        final_prompt, prm_c = sanitize_sensitive_text(final_prompt)
+        for k in total_counts:
+            total_counts[k] = sys_c[k] + prm_c[k]
+
     content_blocks: list[dict] = []
 
     if image_b64_list:
@@ -120,14 +166,14 @@ def ask_claude(
     content_blocks.append(
         {
             "type": "text",
-            "text": prompt,
+            "text": final_prompt,
         }
     )
 
     response = client.messages.create(
         model=model,
         max_tokens=max_tokens,
-        system=system_instruction,
+        system=final_system,
         messages=[
             {
                 "role": "user",
@@ -139,7 +185,22 @@ def ask_claude(
     text_chunks = [
         block.text for block in response.content if getattr(block, "type", None) == "text"
     ]
-    return "\n".join(text_chunks).strip() or "응답이 비어 있습니다."
+    return ("\n".join(text_chunks).strip() or "응답이 비어 있습니다."), total_counts
+
+
+def render_mask_summary(counts: dict[str, int]) -> None:
+    total = sum(counts.values())
+    if total > 0:
+        parts = []
+        if counts["phone"]:
+            parts.append(f"전화번호 {counts['phone']}건")
+        if counts["email"]:
+            parts.append(f"이메일 {counts['email']}건")
+        if counts["biz_no"]:
+            parts.append(f"사업자번호 {counts['biz_no']}건")
+        if counts["rrn"]:
+            parts.append(f"주민등록번호 {counts['rrn']}건")
+        st.caption(f"🔒 AI 전송 전 자동 마스킹 적용됨: {', '.join(parts)}")
 
 
 def parse_uploaded_file(uploaded_file, max_scan_pages: int = 5) -> tuple[str, list[str], str]:
@@ -692,12 +753,14 @@ with tab1:
                         else "이메일의 '제목(Subject)'과 '본문(Body)'을 나누어 작성해 주세요. 서명은 발송 메일에서 추가할 예정이므로 본문 끝에 서명 블록은 넣지 마세요."
                     )
                 )
-                result = ask_claude(
+                result, mask_counts = ask_claude(
                     sys_prompt,
                     user_prompt,
                     image_b64_list=scan_imgs,
                     model=model_name,
+                    mask_sensitive=auto_mask_enabled,
                 )
+                render_mask_summary(mask_counts)
                 render_copyable_result("생성 결과", result)
 
 # --- 탭 2: 견적 초안 생성 (항공 / 해상 분리) ---
@@ -846,12 +909,14 @@ with tab2:
                         "  }\n"
                         "}"
                     )
-                    raw_ai_out = ask_claude(
+                    raw_ai_out, mask_counts = ask_claude(
                         sys_prompt,
                         user_prompt,
                         image_b64_list=q_scan_imgs,
                         model=model_name,
+                        mask_sensitive=auto_mask_enabled,
                     )
+                    render_mask_summary(mask_counts)
                     try:
                         parsed_obj = _extract_json_object(raw_ai_out)
                         updated_df = apply_ai_air_draft_to_df(parsed_obj, st.session_state["air_quote_items_df"])
@@ -1037,10 +1102,12 @@ with tab3:
                     f"[서류 1]\n{combined_a or '(스캔 이미지 참조)'}\n\n"
                     f"[서류 2]\n{combined_b if (combined_b or imgs_b) else '(입력 없음)'}"
                 )
-                result = ask_claude(
+                result, mask_counts = ask_claude(
                     sys_prompt,
                     combined_prompt,
                     image_b64_list=all_scan_imgs,
                     model=model_name,
+                    mask_sensitive=auto_mask_enabled,
                 )
+                render_mask_summary(mask_counts)
                 render_copyable_result("분석 결과", result)
