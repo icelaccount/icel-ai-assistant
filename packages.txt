@@ -1,2 +1,5 @@
 libreoffice-calc
 fonts-nanum
+tesseract-ocr
+tesseract-ocr-kor
+tesseract-ocr-eng
