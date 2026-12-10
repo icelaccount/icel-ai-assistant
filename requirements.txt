@@ -4,3 +4,5 @@ pypdf
 pymupdf
 openpyxl
 anthropic
+Pillow
+pytesseract
