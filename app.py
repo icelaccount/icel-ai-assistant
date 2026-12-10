@@ -41,38 +41,47 @@ st.set_page_config(
 st.markdown(
     """
     <style>
-    @import url('https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@400;500;600;700;800&display=swap');
-    html, body, [class*="css"], .stApp, .stMarkdown, input, textarea, button, label {
-        font-family: 'Noto Sans KR', 'Malgun Gothic', '맑은 고딕', sans-serif !important;
+    :root { --navy:#12283B; --navy2:#1B3C52; --teal:#087F83; --ink:#172B3A; --muted:#718292; --line:#E5EBF0; --canvas:#F5F7FA; }
+    html, body, [class*="css"], .stApp, .stMarkdown, input, textarea, button, label, select {
+        font-family: 'Pretendard', 'Noto Sans KR', 'Malgun Gothic', sans-serif !important;
     }
-    .stApp { background: #F4F7FA; }
-    [data-testid="stHeader"] { background: rgba(244,247,250,.92); }
-    .block-container { max-width: 1500px; padding-top: 1.8rem; padding-bottom: 3rem; }
-    h1, h2, h3 { color: #142D40 !important; letter-spacing: -.035em; }
-    h1 { font-weight: 800 !important; }
-    [data-testid="stSidebar"] { background: #142D40; }
-    [data-testid="stSidebar"] * { color: #EAF1F5 !important; }
-    [data-testid="stSidebar"] [data-testid="stAlert"] { background: #203D52; border: 1px solid #38566B; }
-    [data-testid="stTabs"] [role="tablist"] { gap: 8px; border-bottom: 1px solid #DCE5EB; }
-    [data-testid="stTabs"] button[role="tab"] { background: #E9EFF4; border-radius: 10px 10px 0 0; padding: 12px 18px; color: #385164; font-weight: 650; }
-    [data-testid="stTabs"] button[aria-selected="true"] { background: #142D40; color: white !important; }
-    [data-testid="stVerticalBlockBorderWrapper"] { border-color: #DCE5EB !important; border-radius: 14px !important; }
-    div[data-testid="stMetric"] { background: white; border: 1px solid #E1E8EE; border-radius: 12px; padding: 14px 16px; }
-    div[data-testid="stButton"] button, div[data-testid="stDownloadButton"] button { border-radius: 9px; font-weight: 650; min-height: 2.65rem; }
-    div[data-testid="stButton"] button[kind="primary"] { background: #087F83; border-color: #087F83; }
-    div[data-testid="stButton"] button[kind="primary"]:hover { background: #06696D; border-color: #06696D; }
-    [data-testid="stTextInput"] input, [data-testid="stTextArea"] textarea, [data-testid="stSelectbox"] div[data-baseweb="select"] { border-radius: 9px; }
-    .icel-brand { background: linear-gradient(115deg,#142D40 0%,#1B4658 68%,#087F83 100%); padding: 24px 28px; border-radius: 18px; color: #fff; margin-bottom: 20px; box-shadow: 0 10px 28px rgba(20,45,64,.12); }
-    .icel-brand .eyebrow { color:#9BD4D2; font-size:11px; font-weight:800; letter-spacing:.19em; }
-    .icel-brand .brand-title { font-size:29px; line-height:1.25; font-weight:800; margin-top:7px; }
-    .icel-brand .brand-sub { color:#D5E2E9; font-size:13px; margin-top:7px; }
-    .section-kicker { color:#087F83; font-size:11px; font-weight:800; letter-spacing:.13em; }
-    @media (max-width: 768px) { .block-container { padding: 1rem .8rem 2rem; } .icel-brand { padding:18px; } .icel-brand .brand-title {font-size:23px;} }
+    .stApp { background:var(--canvas); color:var(--ink); }
+    [data-testid="stHeader"] { background:rgba(245,247,250,.92); }
+    .block-container { max-width:1480px; padding:1.6rem 2.2rem 3.2rem; }
+    h1,h2,h3,h4 { color:var(--ink) !important; letter-spacing:-.035em; }
+    h1 { font-weight:800 !important; }
+    [data-testid="stSidebar"] { background:linear-gradient(180deg,#102638 0%,#17364A 100%); border-right:1px solid #29465A; }
+    [data-testid="stSidebar"] [data-testid="stMarkdown"] p, [data-testid="stSidebar"] [data-testid="stMarkdown"] h1, [data-testid="stSidebar"] [data-testid="stMarkdown"] h2, [data-testid="stSidebar"] [data-testid="stMarkdown"] h3 { color:#F2F6F9 !important; }
+    [data-testid="stSidebar"] label, [data-testid="stSidebar"] [data-testid="stWidgetLabel"] p { color:#DCE7EE !important; font-weight:600; }
+    [data-testid="stSidebar"] [data-testid="stRadio"] [role="radiogroup"] { gap:7px; }
+    [data-testid="stSidebar"] [data-testid="stRadio"] label { background:rgba(255,255,255,.055); border:1px solid rgba(255,255,255,.08); border-radius:10px; padding:10px 12px; margin:0; transition:all .15s ease; }
+    [data-testid="stSidebar"] [data-testid="stRadio"] label:hover { background:rgba(255,255,255,.12); }
+    [data-testid="stSidebar"] [data-testid="stRadio"] label p { color:#EAF1F5 !important; }
+    [data-testid="stSidebar"] input, [data-testid="stSidebar"] textarea, [data-testid="stSidebar"] [data-baseweb="select"] { background:#FFFFFF !important; color:#172B3A !important; }
+    [data-testid="stSidebar"] input::placeholder { color:#8796A3 !important; }
+    [data-testid="stSidebar"] [data-testid="stAlert"] { background:#203D52; border:1px solid #38566B; }
+    [data-testid="stSidebar"] [data-testid="stAlert"] p { color:#EAF1F5 !important; }
+    [data-testid="stVerticalBlockBorderWrapper"] { border-color:var(--line) !important; border-radius:16px !important; background:#FFFFFF; }
+    div[data-testid="stMetric"] { background:#FFFFFF; border:1px solid var(--line); border-radius:14px; padding:15px 17px; box-shadow:0 3px 12px rgba(20,45,64,.035); }
+    div[data-testid="stButton"] button, div[data-testid="stDownloadButton"] button, [data-testid="stLinkButton"] a { border-radius:10px; font-weight:700; min-height:2.7rem; }
+    div[data-testid="stButton"] button[kind="primary"], div[data-testid="stDownloadButton"] button[kind="primary"] { background:var(--teal); border-color:var(--teal); }
+    div[data-testid="stButton"] button[kind="primary"]:hover { background:#06696D; border-color:#06696D; }
+    [data-testid="stTextInput"] input, [data-testid="stTextArea"] textarea, [data-testid="stSelectbox"] div[data-baseweb="select"], [data-testid="stDateInput"] input { border-radius:10px; border-color:#D7E0E7; background:#FFFFFF; }
+    [data-testid="stFileUploader"] section { background:#FAFCFD; border:1px dashed #B8C8D2; border-radius:12px; }
+    .icel-brand { display:flex; align-items:center; justify-content:space-between; gap:20px; background:linear-gradient(112deg,#12283B 0%,#1B4356 72%,#087F83 100%); padding:25px 30px; border-radius:18px; color:#fff; margin:0 0 26px; box-shadow:0 12px 30px rgba(18,40,59,.12); }
+    .icel-brand .eyebrow { color:#9BD4D2; font-size:10px; font-weight:800; letter-spacing:.2em; }
+    .icel-brand .brand-title { color:#FFFFFF; font-size:27px; line-height:1.25; font-weight:800; margin-top:8px; letter-spacing:-.04em; }
+    .icel-brand .brand-sub { color:#D5E2E9; font-size:12px; margin-top:8px; }
+    .icel-brand .brand-mark { color:rgba(255,255,255,.9); font-size:38px; font-weight:800; letter-spacing:-.08em; padding-right:6px; }
+    .section-kicker { color:var(--teal); font-size:10px; font-weight:800; letter-spacing:.15em; margin-bottom:4px; }
+    [data-testid="stExpander"] { border:1px solid rgba(255,255,255,.13); border-radius:11px; }
+    @media (max-width: 768px) { .block-container { padding:1rem .8rem 2rem; } .icel-brand { padding:19px; } .icel-brand .brand-title {font-size:22px;} .icel-brand .brand-mark {display:none;} }
     </style>
     <div class="icel-brand">
-      <div class="eyebrow">ICEL LOGISTICS · INTELLIGENCE WORKSPACE</div>
+      <div><div class="eyebrow">ICEL LOGISTICS · INTELLIGENCE WORKSPACE</div>
       <div class="brand-title">물류 업무를 더 정확하고 스마트하게</div>
-      <div class="brand-sub">AI 업무 지원 · 견적 자동화 · 선박 추적 · 무역 서류 검토</div>
+      <div class="brand-sub">AI 업무 지원 · 견적 자동화 · 선박 추적 · 무역 서류 검토</div></div>
+      <div class="brand-mark">ICEL</div>
     </div>
     """,
     unsafe_allow_html=True,
@@ -87,39 +96,43 @@ if not env_api_key:
         env_api_key = ""
 
 with st.sidebar:
-    st.header("🔑 AI 연결 설정")
-    if env_api_key:
-        st.success("서버 설정에서 Claude API 키를 불러왔습니다.")
-        api_key = env_api_key
-    else:
-        api_key = st.text_input(
-            "Claude API 키 입력 (sk-ant-...)",
-            type="password",
-            help="코드에 키를 적지 않고 화면에서 안전하게 입력합니다.",
-        ).strip()
-
-    model_name = st.selectbox(
-        "Claude 모델 선택",
-        [
-            "claude-sonnet-5",
-            "claude-haiku-4.5",
-            "claude-opus-5",
-        ],
-        index=0,
-        help="기본값(claude-sonnet-5)은 실무 균형이 좋고, haiku는 빠른/저비용 처리, opus는 고난도 분석에 적합합니다.",
+    st.markdown("<div style='font-size:10px;letter-spacing:.2em;color:#8FB7C7;font-weight:800;margin:8px 0 5px'>ICEL WORKSPACE</div><div style='font-size:21px;color:#FFFFFF;font-weight:800;margin-bottom:18px'>업무 메뉴</div>", unsafe_allow_html=True)
+    selected_page = st.radio(
+        "업무 메뉴 선택",
+        ["이메일 업무", "견적 관리", "선박 추적 · 물류 현황", "서류 관리"],
+        label_visibility="collapsed",
+        key="main_navigation",
     )
-
     st.divider()
-    st.info(
-        "**주의사항**\n\n"
-        "- 관세율, HS CODE, 법령, 세금, 운임·마진 최종 확정은 반드시 담당자가 검토하세요.\n"
-        "- 스캔 PDF는 최대 5페이지까지 시각 판독하며, 그 이상은 쪼개 첨부하여 주세요.\n"
-        "- 스캔 PDF의 흐릿한 글씨·도장·숫자는 원문과 꼭 대조하세요."
-    )
-    st.link_button(
-        "🔎 관세법령정보포털(CLIP) HS CODE 조회",
-        CLIP_URL,
-    )
+    with st.expander("⚙️ AI 연결 설정", expanded=True):
+        if env_api_key:
+            st.success("서버 설정에서 Claude API 키를 불러왔습니다.")
+            api_key = env_api_key
+        else:
+            api_key = st.text_input(
+                "Claude API 키",
+                type="password",
+                help="코드에 키를 적지 않고 화면에서 안전하게 입력합니다.",
+            ).strip()
+
+        model_name = st.selectbox(
+            "Claude 모델 선택",
+            [
+                "claude-sonnet-5",
+                "claude-haiku-4.5",
+                "claude-opus-5",
+            ],
+            index=0,
+            help="기본값은 실무 균형, haiku는 빠른 처리, opus는 고난도 분석에 적합합니다.",
+        )
+
+    with st.expander("업무 참고 및 주의사항", expanded=False):
+        st.markdown(
+            "- 관세율, HS CODE, 법령, 세금, 운임·마진 최종 확정은 담당자가 검토하세요.\n"
+            "- 스캔 PDF는 최대 5페이지까지 시각 판독합니다.\n"
+            "- 흐릿한 글씨·도장·숫자는 원문과 대조하세요."
+        )
+    st.link_button("관세법령정보포털 · HS CODE", CLIP_URL, use_container_width=True)
 
 if not api_key:
     st.warning("왼쪽 사이드바에 Claude API 키(`sk-ant-...`)를 입력하거나, Streamlit Secrets / 환경변수(`ANTHROPIC_API_KEY`)를 설정해 주세요.")
@@ -732,16 +745,12 @@ def convert_xlsx_to_pdf(xlsx_bytes: bytes) -> tuple[bytes | None, str]:
             return None, f"PDF 변환 중 오류: {e}"
 
 
-# 4. 업무별 통합 메뉴
-tab1, tab2, tab3, tab4 = st.tabs([
-    "✉️ 이메일 업무",
-    "💰 견적 관리",
-    "🚢 선박 추적 · 물류 현황",
-    "📄 서류 관리",
-])
+# 4. 업무별 화면 전환: 기본 탭 대신 좌측 전용 내비게이션 사용
+# 페이지를 전환해도 Streamlit 세션 상태와 기존 입력값은 유지됩니다.
 
-# --- 탭 1: 이메일 작성·번역 ---
-with tab1:
+# --- 메뉴 1: 이메일 작성·번역 ---
+if selected_page == "이메일 업무":
+    st.markdown("<div class='section-kicker'>01 / COMMUNICATION</div>", unsafe_allow_html=True)
     st.subheader("ICEL LOGISTICS 무역·포워딩 이메일 작성 및 번역")
     st.caption("일반 PDF·스캔 PDF(최대 5페이지)·엑셀·CSV 파일을 올리거나 내용을 입력해 이메일 초안을 만듭니다.")
 
@@ -825,8 +834,9 @@ with tab1:
                 )
                 render_copyable_result("생성 결과", result)
 
-# --- 탭 2: 견적 초안 생성 (항공 / 해상 분리) ---
-with tab2:
+# --- 메뉴 2: 견적 초안 생성 (항공 / 해상 분리) ---
+elif selected_page == "견적 관리":
+    st.markdown("<div class='section-kicker'>02 / QUOTATION</div>", unsafe_allow_html=True)
     st.subheader("ICEL LOGISTICS 견적서 자동 작성 및 양식 출력")
     st.caption(
         f"운송 모드별 양식에 맞춰 견적 초안을 작성합니다. "
@@ -1089,8 +1099,9 @@ with tab2:
             "* **비용 구성:** `Ocean Freight`, `BAF/CAF/LSS` 등 할증료, 출발지/도착지 로컬 차지(`THC`, `D/O`, `Handling`, `Customs`, `Trucking`), 적용 환율 및 합계"
         )
 
-# --- 탭 3: 선박 추적 및 물류 현황 보고 ---
-with tab3:
+# --- 메뉴 3: 선박 추적 및 물류 현황 보고 ---
+elif selected_page == "선박 추적 · 물류 현황":
+    st.markdown("<div class='section-kicker'>03 / VESSEL & SHIPMENT</div>", unsafe_allow_html=True)
     st.subheader("선박 추적 · 해상운송 통합 현황")
     st.caption("MarineTraffic 등에서 직접 조회한 자료를 첨부하고, 확인된 정보와 담당자 입력 정보를 구분해 보고서를 작성합니다.")
 
@@ -1243,8 +1254,9 @@ with tab3:
         except Exception as pdf_err:
             st.warning(f"PDF 생성 모듈 또는 한글 폰트 처리에 문제가 있어 텍스트 보고서만 표시합니다. ({type(pdf_err).__name__})")
 
-# --- 탭 4: 서류 요약·대조 ---
-with tab4:
+# --- 메뉴 4: 서류 요약·대조 ---
+elif selected_page == "서류 관리":
+    st.markdown("<div class='section-kicker'>04 / DOCUMENT CONTROL</div>", unsafe_allow_html=True)
     st.subheader("선적·무역 서류 요약 및 항목 대조")
     st.caption(
         f"일반 PDF·스캔 PDF(최대 5페이지)·엑셀·CSV 파일을 올리거나 텍스트를 직접 붙여넣어 비교할 수 있습니다. "
