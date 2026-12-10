@@ -6,3 +6,5 @@ openpyxl
 anthropic
 Pillow
 pytesseract
+
+reportlab
