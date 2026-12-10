@@ -180,12 +180,13 @@ with st.sidebar:
     st.markdown("<div style='padding:8px 4px 18px'><div style='font-size:11px;letter-spacing:.18em;color:#4F63F6;font-weight:900;margin-bottom:7px'>ICEL LOGISTICS</div><div style='font-size:22px;color:#172B45;font-weight:850;letter-spacing:-.04em'>업무 워크스페이스</div><div style='font-size:11px;color:#71839A;margin-top:5px'>SMART LOGISTICS · AI TOOLS</div></div>", unsafe_allow_html=True)
     selected_page = st.radio(
         "업무 메뉴 선택",
-        ["이메일 업무", "견적 관리", "선박 추적 · 물류 현황", "서류 관리"],
+        ["홈", "이메일 업무", "견적 관리", "선박 추적 · 물류 현황", "서류 관리"],
+        index=0,
         label_visibility="collapsed",
         key="main_navigation",
     )
     st.divider()
-    with st.expander("⚙️ AI 연결 설정", expanded=True):
+    with st.expander("⚙️ AI 연결 설정", expanded=False):
         if env_api_key:
             st.success("서버 설정에서 Claude API 키를 불러왔습니다.")
             api_key = env_api_key
@@ -215,11 +216,11 @@ with st.sidebar:
         )
     st.link_button("관세법령정보포털 · HS CODE", CLIP_URL, use_container_width=True)
 
-if not api_key:
-    st.warning("왼쪽 사이드바에 Claude API 키(`sk-ant-...`)를 입력하거나, Streamlit Secrets / 환경변수(`ANTHROPIC_API_KEY`)를 설정해 주세요.")
+if selected_page != "홈" and not api_key:
+    st.warning("왼쪽 사이드바의 AI 연결 설정에 Claude API 키를 입력하거나, Streamlit Secrets / 환경변수(`ANTHROPIC_API_KEY`)를 설정해 주세요.")
     st.stop()
 
-client = anthropic.Anthropic(api_key=api_key)
+client = anthropic.Anthropic(api_key=api_key) if api_key else None
 
 
 # 4. Claude 전송 전 민감정보 탐지 및 가리기
@@ -829,8 +830,49 @@ def convert_xlsx_to_pdf(xlsx_bytes: bytes) -> tuple[bytes | None, str]:
 # 4. 업무별 화면 전환: 기본 탭 대신 좌측 전용 내비게이션 사용
 # 페이지를 전환해도 Streamlit 세션 상태와 기존 입력값은 유지됩니다.
 
+# --- 홈: 독립형 업무 포털 대문 ---
+if selected_page == "홈":
+    st.markdown("""
+    <style>
+    .home-welcome { padding:30px 32px; border-radius:22px; background:linear-gradient(115deg,#E7F5FC 0%,#DDEBFF 58%,#E9EFFF 100%); border:1px solid #D2E5F4; margin:6px 0 24px; }
+    .home-eyebrow { color:#397FA8; font-size:10px; font-weight:850; letter-spacing:.2em; }
+    .home-title { color:#1C3150; font-size:32px; font-weight:850; letter-spacing:-.05em; margin:10px 0 7px; line-height:1.25; }
+    .home-desc { color:#526A82; font-size:14px; }
+    .home-section { color:#253B60; font-size:18px; font-weight:800; letter-spacing:-.03em; margin:10px 0 12px; }
+    .home-card { background:#FFFFFF; border:1px solid #DCE8F2; border-radius:18px; padding:21px 21px 15px; min-height:142px; box-shadow:0 7px 22px rgba(54,91,130,.055); }
+    .home-card-icon { font-size:25px; margin-bottom:12px; }
+    .home-card-title { color:#243954; font-size:17px; font-weight:800; margin-bottom:5px; }
+    .home-card-desc { color:#71839A; font-size:12px; line-height:1.55; }
+    .home-foot { color:#8090A3; font-size:11px; margin-top:24px; padding-top:14px; border-top:1px solid #DCE8F2; }
+    </style>
+    <div class="home-welcome">
+      <div class="home-eyebrow">WELCOME TO ICEL LOGISTICS</div>
+      <div class="home-title">물류 업무의 시작,<br>ICEL WORKSPACE</div>
+      <div class="home-desc">이메일부터 견적, 선박 추적, 무역 서류 검토까지 필요한 업무를 선택하세요.</div>
+    </div>
+    <div class="home-section">업무 바로가기 <span style="font-size:11px;color:#8193A8;font-weight:500;margin-left:8px">SELECT A WORKSPACE</span></div>
+    """, unsafe_allow_html=True)
+
+    home_cards = [
+        ("✉️", "이메일 업무", "해외 파트너와 주고받는 무역·포워딩 이메일 작성 및 번역", "이메일 업무"),
+        ("🧾", "견적 관리", "항공 운임 정보를 정리하고 ICEL 견적서 양식 자동 작성", "견적 관리"),
+        ("🚢", "선박 추적 · 물류 현황", "선박 자료를 바탕으로 운항·통관·배송 현황 보고서 작성", "선박 추적 · 물류 현황"),
+        ("📑", "서류 관리", "B/L, Invoice, Packing List 등 무역 서류 요약 및 항목 대조", "서류 관리"),
+    ]
+    for row_start in (0, 2):
+        cols = st.columns(2, gap="large")
+        for col, item in zip(cols, home_cards[row_start:row_start+2]):
+            icon, title, desc, page_name = item
+            with col:
+                st.markdown(f"<div class='home-card'><div class='home-card-icon'>{icon}</div><div class='home-card-title'>{title}</div><div class='home-card-desc'>{desc}</div></div>", unsafe_allow_html=True)
+                if st.button(f"{title} 열기  →", key=f"home_open_{row_start}_{page_name}", use_container_width=True, type="primary"):
+                    st.session_state["main_navigation"] = page_name
+                    st.rerun()
+
+    st.markdown("<div class='home-foot'>ICEL LOGISTICS · SMART LOGISTICS WORKSPACE<br>AI가 작성한 내용과 자동 추출된 정보는 발송·제출 전에 담당자가 원문과 대조해 주세요.</div>", unsafe_allow_html=True)
+
 # --- 메뉴 1: 이메일 작성·번역 ---
-if selected_page == "이메일 업무":
+elif selected_page == "이메일 업무":
     st.markdown("<div class='section-kicker'>01 / COMMUNICATION</div>", unsafe_allow_html=True)
     st.subheader("ICEL LOGISTICS 무역·포워딩 이메일 작성 및 번역")
     st.caption("일반 PDF·스캔 PDF(최대 5페이지)·엑셀·CSV 파일을 올리거나 내용을 입력해 이메일 초안을 만듭니다.")
