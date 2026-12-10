@@ -37,45 +37,126 @@ st.set_page_config(
     layout="wide",
 )
 
-# 2. ICEL LOGISTICS 프리미엄 업무 화면 스타일
+# 2. ICEL LOGISTICS 리뉴얼 디자인: 대시보드형 레이아웃 + 아이스 블루 팔레트
 st.markdown(
     """
     <style>
-    :root { --navy:#12283B; --navy2:#1B3C52; --teal:#087F83; --ink:#172B3A; --muted:#718292; --line:#E5EBF0; --canvas:#F5F7FA; }
-    html, body, [class*="css"], .stApp, .stMarkdown, input, textarea, button, label, select {
-        font-family: 'Pretendard', 'Noto Sans KR', 'Malgun Gothic', sans-serif !important;
+    :root {
+      --ink:#172033; --muted:#64748B; --line:#DCE8F2;
+      --canvas:#EEF6FC; --panel:#FFFFFF; --blue:#4F63F6;
+      --blue-dark:#3449D8; --sky:#DDF3FB; --cyan:#45C7D8;
     }
-    .stApp { background:var(--canvas); color:var(--ink); }
-    [data-testid="stHeader"] { background:rgba(245,247,250,.92); }
-    .block-container { max-width:1480px; padding:1.6rem 2.2rem 3.2rem; }
+    html, body, [class*="css"], .stApp, .stMarkdown, input, textarea, button, label, select {
+      font-family:'Pretendard','Noto Sans KR','Malgun Gothic',sans-serif !important;
+    }
+    .stApp { background:linear-gradient(135deg,#EAF5FC 0%,#F5F8FF 52%,#E8F3FC 100%); color:var(--ink); }
+    [data-testid="stHeader"] { background:rgba(239,247,253,.92); }
+    .block-container { max-width:1540px; padding:1.35rem 2rem 3rem; }
     h1,h2,h3,h4 { color:var(--ink) !important; letter-spacing:-.035em; }
-    h1 { font-weight:800 !important; }
-    [data-testid="stSidebar"] { background:linear-gradient(180deg,#102638 0%,#17364A 100%); border-right:1px solid #29465A; }
-    [data-testid="stSidebar"] [data-testid="stMarkdown"] p, [data-testid="stSidebar"] [data-testid="stMarkdown"] h1, [data-testid="stSidebar"] [data-testid="stMarkdown"] h2, [data-testid="stSidebar"] [data-testid="stMarkdown"] h3 { color:#F2F6F9 !important; }
-    [data-testid="stSidebar"] label, [data-testid="stSidebar"] [data-testid="stWidgetLabel"] p { color:#DCE7EE !important; font-weight:600; }
-    [data-testid="stSidebar"] [data-testid="stRadio"] [role="radiogroup"] { gap:7px; }
-    [data-testid="stSidebar"] [data-testid="stRadio"] label { background:rgba(255,255,255,.055); border:1px solid rgba(255,255,255,.08); border-radius:10px; padding:10px 12px; margin:0; transition:all .15s ease; }
-    [data-testid="stSidebar"] [data-testid="stRadio"] label:hover { background:rgba(255,255,255,.12); }
-    [data-testid="stSidebar"] [data-testid="stRadio"] label p { color:#EAF1F5 !important; }
-    [data-testid="stSidebar"] input, [data-testid="stSidebar"] textarea, [data-testid="stSidebar"] [data-baseweb="select"] { background:#FFFFFF !important; color:#172B3A !important; }
-    [data-testid="stSidebar"] input::placeholder { color:#8796A3 !important; }
-    [data-testid="stSidebar"] [data-testid="stAlert"] { background:#203D52; border:1px solid #38566B; }
-    [data-testid="stSidebar"] [data-testid="stAlert"] p { color:#EAF1F5 !important; }
-    [data-testid="stVerticalBlockBorderWrapper"] { border-color:var(--line) !important; border-radius:16px !important; background:#FFFFFF; }
-    div[data-testid="stMetric"] { background:#FFFFFF; border:1px solid var(--line); border-radius:14px; padding:15px 17px; box-shadow:0 3px 12px rgba(20,45,64,.035); }
-    div[data-testid="stButton"] button, div[data-testid="stDownloadButton"] button, [data-testid="stLinkButton"] a { border-radius:10px; font-weight:700; min-height:2.7rem; }
-    div[data-testid="stButton"] button[kind="primary"], div[data-testid="stDownloadButton"] button[kind="primary"] { background:var(--teal); border-color:var(--teal); }
-    div[data-testid="stButton"] button[kind="primary"]:hover { background:#06696D; border-color:#06696D; }
-    [data-testid="stTextInput"] input, [data-testid="stTextArea"] textarea, [data-testid="stSelectbox"] div[data-baseweb="select"], [data-testid="stDateInput"] input { border-radius:10px; border-color:#D7E0E7; background:#FFFFFF; }
-    [data-testid="stFileUploader"] section { background:#FAFCFD; border:1px dashed #B8C8D2; border-radius:12px; }
-    .icel-brand { display:flex; align-items:center; justify-content:space-between; gap:20px; background:linear-gradient(112deg,#12283B 0%,#1B4356 72%,#087F83 100%); padding:25px 30px; border-radius:18px; color:#fff; margin:0 0 26px; box-shadow:0 12px 30px rgba(18,40,59,.12); }
-    .icel-brand .eyebrow { color:#9BD4D2; font-size:10px; font-weight:800; letter-spacing:.2em; }
-    .icel-brand .brand-title { color:#FFFFFF; font-size:27px; line-height:1.25; font-weight:800; margin-top:8px; letter-spacing:-.04em; }
-    .icel-brand .brand-sub { color:#D5E2E9; font-size:12px; margin-top:8px; }
-    .icel-brand .brand-mark { color:rgba(255,255,255,.9); font-size:38px; font-weight:800; letter-spacing:-.08em; padding-right:6px; }
-    .section-kicker { color:var(--teal); font-size:10px; font-weight:800; letter-spacing:.15em; margin-bottom:4px; }
-    [data-testid="stExpander"] { border:1px solid rgba(255,255,255,.13); border-radius:11px; }
-    @media (max-width: 768px) { .block-container { padding:1rem .8rem 2rem; } .icel-brand { padding:19px; } .icel-brand .brand-title {font-size:22px;} .icel-brand .brand-mark {display:none;} }
+    h1,h2,h3 { font-weight:800 !important; }
+    p, li { color:#344256; }
+
+    /* Light navigation rail: all text and controls have explicit contrast */
+    [data-testid="stSidebar"] {
+      background:#FFFFFF !important; border-right:1px solid #DCE8F2;
+      box-shadow:8px 0 28px rgba(63,103,145,.055);
+    }
+    [data-testid="stSidebar"] > div:first-child { background:#FFFFFF !important; }
+    [data-testid="stSidebar"] [data-testid="stMarkdown"] p,
+    [data-testid="stSidebar"] [data-testid="stMarkdown"] div,
+    [data-testid="stSidebar"] [data-testid="stMarkdown"] span,
+    [data-testid="stSidebar"] label,
+    [data-testid="stSidebar"] [data-testid="stWidgetLabel"] p {
+      color:#243247 !important;
+    }
+    [data-testid="stSidebar"] [data-testid="stRadio"] [role="radiogroup"] { gap:9px; }
+    [data-testid="stSidebar"] [data-testid="stRadio"] label {
+      background:#F3F7FC !important; border:1px solid #E2EAF3 !important;
+      border-radius:13px !important; padding:11px 13px !important;
+      margin:0 !important; color:#25344A !important;
+    }
+    [data-testid="stSidebar"] [data-testid="stRadio"] label p,
+    [data-testid="stSidebar"] [data-testid="stRadio"] label span,
+    [data-testid="stSidebar"] [data-testid="stRadio"] label div { color:#25344A !important; }
+    [data-testid="stSidebar"] [data-testid="stRadio"] label:has(input:checked) {
+      background:#E8EEFF !important; border:1px solid #AAB8FF !important;
+      box-shadow:0 4px 12px rgba(79,99,246,.09);
+    }
+    [data-testid="stSidebar"] [data-testid="stRadio"] label:has(input:checked) p,
+    [data-testid="stSidebar"] [data-testid="stRadio"] label:has(input:checked) span { color:#3449D8 !important; font-weight:800 !important; }
+    [data-testid="stSidebar"] input, [data-testid="stSidebar"] textarea,
+    [data-testid="stSidebar"] [data-baseweb="select"] {
+      background:#FFFFFF !important; color:#172033 !important; border-color:#D6E1EC !important;
+    }
+    [data-testid="stSidebar"] input::placeholder { color:#8795A8 !important; }
+    [data-testid="stSidebar"] [data-testid="stAlert"] {
+      background:#EAF5FF !important; border:1px solid #C9E2F5 !important;
+    }
+    [data-testid="stSidebar"] [data-testid="stAlert"] p,
+    [data-testid="stSidebar"] [data-testid="stAlert"] div { color:#24445F !important; }
+    [data-testid="stSidebar"] [data-testid="stExpander"] {
+      background:#F8FBFF !important; border:1px solid #DCE8F2 !important; border-radius:14px !important;
+    }
+    [data-testid="stSidebar"] [data-testid="stExpander"] summary,
+    [data-testid="stSidebar"] [data-testid="stExpander"] summary p { color:#26364B !important; }
+
+    /* Workspace cards and form controls */
+    [data-testid="stVerticalBlockBorderWrapper"] {
+      border:1px solid #DFEAF4 !important; border-radius:17px !important;
+      background:#FFFFFF !important; box-shadow:0 5px 18px rgba(53,91,130,.045);
+    }
+    div[data-testid="stMetric"] {
+      background:#FFFFFF; border:1px solid #DFEAF4; border-radius:16px;
+      padding:16px 18px; box-shadow:0 5px 18px rgba(53,91,130,.045);
+    }
+    div[data-testid="stButton"] button, div[data-testid="stDownloadButton"] button,
+    [data-testid="stLinkButton"] a {
+      border-radius:11px; font-weight:750; min-height:2.65rem;
+      border:1px solid #D8E4F0;
+    }
+    div[data-testid="stButton"] button[kind="primary"],
+    div[data-testid="stDownloadButton"] button[kind="primary"] {
+      background:var(--blue) !important; border-color:var(--blue) !important; color:#FFFFFF !important;
+    }
+    div[data-testid="stButton"] button[kind="primary"]:hover {
+      background:var(--blue-dark) !important; border-color:var(--blue-dark) !important;
+    }
+    [data-testid="stTextInput"] input, [data-testid="stTextArea"] textarea,
+    [data-testid="stSelectbox"] div[data-baseweb="select"], [data-testid="stDateInput"] input {
+      border-radius:11px !important; border-color:#D5E2EE !important;
+      background:#FFFFFF !important; color:#172033 !important;
+    }
+    [data-testid="stFileUploader"] section {
+      background:#F7FBFF !important; border:1px dashed #AFC9E2 !important; border-radius:14px !important;
+    }
+    [data-testid="stTabs"] [data-baseweb="tab-list"] { gap:8px; border-bottom:1px solid #DCE8F2; }
+    [data-testid="stTabs"] button[role="tab"] {
+      background:#FFFFFF; border:1px solid #DFEAF4; border-radius:10px 10px 0 0;
+      color:#53647A; padding:9px 15px;
+    }
+    [data-testid="stTabs"] button[aria-selected="true"] {
+      background:#E8EEFF; color:#3449D8 !important; border-color:#B8C5FF;
+    }
+
+    .icel-brand {
+      display:flex; align-items:center; justify-content:space-between; gap:20px;
+      background:linear-gradient(112deg,#E4F5FC 0%,#D9EEFF 48%,#DCE8FF 100%);
+      border:1px solid #CFE3F2; padding:24px 30px; border-radius:20px;
+      color:#172033; margin:0 0 24px; box-shadow:0 12px 28px rgba(67,111,153,.09);
+    }
+    .icel-brand .eyebrow { color:#397A9B; font-size:10px; font-weight:850; letter-spacing:.2em; }
+    .icel-brand .brand-title { color:#172B45; font-size:28px; line-height:1.25; font-weight:850; margin-top:8px; letter-spacing:-.045em; }
+    .icel-brand .brand-sub { color:#526A82; font-size:12px; margin-top:8px; }
+    .icel-brand .brand-mark { color:#4F63F6; font-size:38px; font-weight:900; letter-spacing:-.08em; padding-right:6px; }
+    .section-kicker { color:#397FA8; font-size:10px; font-weight:850; letter-spacing:.16em; margin-bottom:5px; }
+    [data-testid="stExpander"] { border:1px solid #DCE8F2; border-radius:12px; }
+    hr { border-color:#DCE8F2 !important; }
+    @media (max-width: 768px) {
+      .block-container { padding:1rem .8rem 2rem; }
+      .icel-brand { padding:18px; }
+      .icel-brand .brand-title {font-size:22px;}
+      .icel-brand .brand-mark {display:none;}
+    }
     </style>
     <div class="icel-brand">
       <div><div class="eyebrow">ICEL LOGISTICS · INTELLIGENCE WORKSPACE</div>
@@ -96,7 +177,7 @@ if not env_api_key:
         env_api_key = ""
 
 with st.sidebar:
-    st.markdown("<div style='font-size:10px;letter-spacing:.2em;color:#8FB7C7;font-weight:800;margin:8px 0 5px'>ICEL WORKSPACE</div><div style='font-size:21px;color:#FFFFFF;font-weight:800;margin-bottom:18px'>업무 메뉴</div>", unsafe_allow_html=True)
+    st.markdown("<div style='padding:8px 4px 18px'><div style='font-size:11px;letter-spacing:.18em;color:#4F63F6;font-weight:900;margin-bottom:7px'>ICEL LOGISTICS</div><div style='font-size:22px;color:#172B45;font-weight:850;letter-spacing:-.04em'>업무 워크스페이스</div><div style='font-size:11px;color:#71839A;margin-top:5px'>SMART LOGISTICS · AI TOOLS</div></div>", unsafe_allow_html=True)
     selected_page = st.radio(
         "업무 메뉴 선택",
         ["이메일 업무", "견적 관리", "선박 추적 · 물류 현황", "서류 관리"],
